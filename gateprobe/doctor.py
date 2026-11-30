@@ -29,7 +29,7 @@ def run_doctor(target, gateways, make_client, aws_identity=None, control=None, l
 
     def say(kind, msg, fix=None):
         st[kind] = st.get(kind, 0) + 1
-        log(f"[{kind}] {msg}" + (f"\n       → {fix}" if fix else ""))
+        log(f"[{kind}] {msg}" + (f"\n       조치: {fix}" if fix else ""))
 
     _checks(target, gateways, make_client, aws_identity, control, say, st["modes"])
     modes = ", ".join(f"{g} {m}" for g, m in st["modes"].items()) or "확인 못 함"
@@ -37,7 +37,7 @@ def run_doctor(target, gateways, make_client, aws_identity=None, control=None, l
         log(f"진단 끝: 문제 없음 (정책 엔진: {modes})")
     else:
         log(f"진단 끝: 실패 {st['실패']}개, 주의 {st['주의']}개 (정책 엔진: {modes}). "
-            + ("[실패]의 → 줄대로 고친 뒤 다시 실행한다" if st["실패"] else "[주의]를 읽고 점검을 계속할지 정한다"))
+            + ("[실패]의 조치대로 고친 뒤 다시 실행한다" if st["실패"] else "[주의]를 읽고 점검을 계속할지 정한다"))
     return st["실패"]
 
 
@@ -116,7 +116,7 @@ def _checks(target, gateways, make_client, aws_identity, control, say, modes):
             say("주의", f"{gw}: 정책 엔진이 없다. 정책 차단은 나오지 않고 IAM과 도구 동작만 점검된다")
         elif pe.get("mode") != "ENFORCE":
             modes[gw] = f"{pe.get('mode')}(막지 않음)"
-            say("주의", f"{gw}: 정책 엔진 모드가 {pe.get('mode')}다. 정책이 기록만 하고 막지 않는다",
+            say("주의", f"{gw}: 정책 엔진 모드가 {pe.get('mode')}다. 정책은 로그만 남기고 차단하지 않는다",
                 "이 상태의 결과를 정상값으로 적지 않는다. 운영과 같은 모드인지 확인한다")
         else:
             modes[gw] = "ENFORCE"

@@ -208,7 +208,7 @@ def validate(spec: dict, target: Target | None = None, gateways=None) -> list:
     seen = set()
     if spec.get("scenarios") and not any(st.get("expect") is not None
                                          for sc in spec["scenarios"] for st in sc.get("steps", [])):
-        errors.append("기대값(expect)이 있는 단계가 하나도 없음. 이대로 돌리면 아무것도 확인하지 않는다")
+        errors.append("정상(expect)이 있는 단계 없음. 이 상태로 실행하면 검사 대상이 0개")
     for sc in spec.get("scenarios", []):
         sid = sc.get("id")
         if not sid or sid in seen:
@@ -247,7 +247,7 @@ def _unknown_outcome(v):
     import difflib
 
     near = difflib.get_close_matches(str(v).upper(), OUTCOMES, n=1, cutoff=0.6)
-    return (f"기대값(expect) {v!r}을 모른다." + (f" \"{near[0]}\"을 뜻하나요?" if near else "")
+    return (f"정상(expect) {v!r}을 알 수 없음." + (f" 가까운 값: \"{near[0]}\"." if near else "")
             + f" 쓸 수 있는 값: {', '.join(OUTCOMES)}")
 
 

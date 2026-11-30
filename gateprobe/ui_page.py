@@ -68,24 +68,24 @@ ol.howto{margin:0 0 6px;padding-left:20px}
 <h1>정상 확인</h1>
 <p class="files" id="files"></p>
 <div class="guide">
-<ol class="howto"><li>단계마다 그 호출이 통과해야 하는지(허용), 막혀야 하는지(차단)를 고르세요. 이것을 <b>정상</b>이라 부릅니다</li>
-<li>맨 아래 <b>파일로 저장</b>을 누르세요</li>
-<li>(선택) 저장 뒤 나오는 <b>GitHub에 올리기</b>를 누르면 새 브랜치로 올리고 PR 만들기 페이지를 엽니다. PR은 그 페이지에서 직접 만드세요</li></ol>
-<p>정상은 업무 규칙을 아는 사람이 정하는 칸이라 미리 채워 두지 않았습니다. <b>지금 결과</b>는 지금 정책에 시험 호출을 한 번 보내 본 결과(observe 단계)일 뿐 정답이 아닙니다. 업무 규칙에 따라 고르세요.</p>
-<details><summary>말 풀이</summary><dl class="terms">
+<ol class="howto"><li>단계마다 정상(허용 또는 차단)을 고릅니다.</li>
+<li>맨 아래 '파일로 저장'을 누릅니다.</li>
+<li>저장 뒤 'GitHub에 올리기'로 새 브랜치에 올릴 수 있습니다. 생략해도 됩니다.</li></ol>
+<p>observe 결과는 시험 호출을 한 번 보내 얻은 참고값입니다. 지금 정책이 틀렸을 수 있으므로 정상은 업무 규칙에 따라 고릅니다. 정상 칸은 미리 채우지 않습니다.</p>
+<details><summary>용어</summary><dl class="terms">
 <dt>허용</dt><dd>호출이 통과해 도구가 실행됨</dd>
-<dt>차단 (정책)</dt><dd>Gateway에 붙은 정책이 막음</dd>
-<dt>차단 (권한)</dt><dd>도구 뒤의 AWS 권한(IAM)이 막음</dd>
+<dt>정책 차단</dt><dd>Gateway에 붙은 정책이 막음</dd>
+<dt>권한 차단</dt><dd>도구 뒤의 AWS 권한(IAM)이 막음</dd>
 <dt>기록만</dt><dd>결과만 적고 맞는지 검사하지 않음</dd>
 <dt>도구 오류</dt><dd>도구는 실행됐지만 업무 오류를 돌려줌 (예: 잔액 부족)</dd>
 <dt>판정 불가</dt><dd>연결 오류 등으로 결과를 나누지 못함</dd>
 <dt>validate</dt><dd>파일 형식 검사</dd>
-<dt>브랜치</dt><dd>main과 따로 쌓는 작업 줄. 합치기 전에는 main에 영향이 없음</dd>
+<dt>브랜치</dt><dd>main과 분리된 작업 기록. 합치기 전에는 main에 영향이 없음</dd>
 <dt>커밋</dt><dd>바꾼 파일을 저장소 기록에 남기는 일</dd>
 <dt>올리기(push)</dt><dd>이 컴퓨터의 브랜치를 GitHub에 보내는 일</dd>
 <dt>PR</dt><dd>올린 브랜치를 main에 합쳐 달라는 요청. 열린 페이지에서 'Create pull request'를 눌러야 생김</dd>
 <dt>CI</dt><dd>PR을 만들면 자동으로 도는 점검</dd>
-</dl><p class="s">고를 수 있는 것은 허용, 차단, 기록만입니다. 도구 오류와 판정 불가는 지금 결과에만 나오고, 그런 단계는 파일에서 정합니다.</p></details>
+</dl><p class="s">선택지는 허용, 차단, 기록만입니다. 도구 오류와 판정 불가는 파일에서 정합니다.</p></details>
 </div>
 <p id="progress" aria-live="polite"></p>
 <div id="issues" role="alert"></div>
@@ -107,10 +107,8 @@ try { if (T) sessionStorage.setItem(KEY, T); else T = sessionStorage.getItem(KEY
 if (location.hash) history.replaceState(null, "", "/");   // 주소창에 토큰이 남지 않게 (화면 녹화 대비)
 var $ = function (id) { return document.getElementById(id); };
 var S = null, choices = {}, dirty = false, timer = null, lastSaved = 0, seq = 0;
-var PICKS = [["ALLOW", "허용", "이 호출은 통과해야 한다"], ["DENY", "차단", "이 호출은 막혀야 한다"],
-             ["RECORD", "기록만 (검사 안 함)", "결과만 적고 맞는지 보지 않는다"]];
-var WHERES = [["POLICY_DENY", "정책", "Gateway 정책이 막는다"], ["IAM_DENY", "권한 (IAM)", "AWS 권한 설정이 막는다"],
-              ["ANY", "어디서든", "어느 쪽이 막아도 정상"]];
+var PICKS = [["ALLOW", "허용", ""], ["DENY", "차단", ""], ["RECORD", "기록만 (검사하지 않음)", ""]];
+var WHERES = [["POLICY_DENY", "Gateway 정책", ""], ["IAM_DENY", "AWS 권한(IAM)", ""], ["ANY", "둘 중 어느 쪽이든", ""]];
 
 function el(tag, cls, text) {
   var e = document.createElement(tag);
@@ -133,12 +131,12 @@ function set(sid, n, v) { (choices[sid] = choices[sid] || {})[String(n)] = v; }
 function sid(sc, st) { return sc.id + "-" + st.n; }
 
 function radio(name, value, label, hint, checked, disabled, describedby) {
-  var lab = el("label", "opt"), inp = document.createElement("input"), h = el("span", "oh", hint);
-  h.id = name + "-" + value + "-h";
+  var lab = el("label", "opt"), inp = document.createElement("input");
   inp.type = "radio"; inp.name = name; inp.value = value; inp.checked = !!checked; inp.disabled = !!disabled;
   inp.setAttribute("aria-label", label);   // 화면 읽기 프로그램이 값(ALLOW)이 아니라 '허용'으로 읽게
-  inp.setAttribute("aria-describedby", h.id + (describedby ? " " + describedby : ""));
-  lab.append(inp, el("span", "ol", label), h);
+  if (describedby) inp.setAttribute("aria-describedby", describedby);
+  lab.append(inp, el("span", "ol", label));
+  if (hint) { var h = el("span", "oh", hint); lab.append(h); }
   return lab;
 }
 function argsList(args) {
@@ -153,20 +151,20 @@ function renderStep(sc, st) {
   var box = el("div", "step"); box.id = "st-" + sid(sc, st);
   var head = el("div", "sh");
   head.append(el("span", "sn", st.n + "단계"), el("code", null, st.tool));
-  if (st.wait) head.append(el("span", "badge", st.wait + "초 기다린 뒤"));
+  if (st.wait) head.append(el("span", "badge", st.wait + "초 대기"));
   box.append(head, argsList(st.args));
-  if (st.kind === "decided") { box.append(el("p", "dec", "정해 둠: " + st.why)); return box; }
-  var now = el("p", "now"); now.append(el("span", "lbl", "지금 결과: "), el("span", null, st.now || "없음"));
+  if (st.kind === "decided") { box.append(el("p", "dec", "지정됨: " + st.why)); return box; }
+  var now = el("p", "now"); now.append(el("span", "lbl", "observe 결과: "), el("span", null, st.now || "없음"));
   box.append(now);
   if (st.kind === "locked") { box.append(el("p", "lock", "화면에서 정할 수 없음: " + st.why)); return box; }
   var c = get(sc.id, st.n) || {}, noteId = "note-" + sid(sc, st);
   var fs = el("fieldset", "pick"), row = el("div", "opts");
-  var lg = el("legend"); lg.append(el("span", "sr", sc.title + " "), document.createTextNode(st.n + "단계: 이 호출은 어떻게 되어야 하나요?"));   // '2단계 정상'이 '문제없다'로 읽힘 (검토 E3)
+  var lg = el("legend"); lg.append(el("span", "sr", sc.title + " "), document.createTextNode(st.n + "단계 정상 선택"));   // '2단계 정상'만 쓰면 '문제없다'로 읽힘 (검토 E3)
   fs.append(lg);
   PICKS.forEach(function (p) { row.append(radio("p-" + sid(sc, st), p[0], p[1], p[2], c.pick === p[0], false, noteId)); });
   fs.append(row);
   var ws = el("fieldset", "where"), wrow = el("div", "opts");
-  var wl = el("legend"); wl.append(el("span", "sr", sc.title + " " + st.n + "단계 "), document.createTextNode("어디서 막혀야 하나 (차단일 때. 처음 값은 정책)"));
+  var wl = el("legend"); wl.append(el("span", "sr", sc.title + " " + st.n + "단계 "), document.createTextNode("차단 위치. 처음 값은 정책"));
   ws.append(wl);
   WHERES.forEach(function (w) {
     wrow.append(radio("w-" + sid(sc, st), w[0], w[1], w[2], c.pick === "DENY" && (c.where || "POLICY_DENY") === w[0], c.pick !== "DENY"));
@@ -177,7 +175,7 @@ function renderStep(sc, st) {
   fs.addEventListener("change", function (e) {
     var cur = get(sc.id, st.n) || {};
     cur.pick = e.target.value;
-    if (cur.pick === "DENY" && !cur.where) cur.where = "POLICY_DENY";   // 지금 결과와 상관없이 고정 (검토 A2, B7)
+    if (cur.pick === "DENY" && !cur.where) cur.where = "POLICY_DENY";   // observe 결과와 상관없이 고정 (검토 A2, B7)
     set(sc.id, st.n, cur); dirty = true;
     ws.querySelectorAll("input").forEach(function (i) { i.disabled = cur.pick !== "DENY"; i.checked = cur.pick === "DENY" && i.value === cur.where; });
     refresh();
@@ -218,7 +216,7 @@ function refresh() {
   var done = steps.filter(function (x) { return (get(x[0].id, x[1].n) || {}).pick; }).length;
   var locked = S ? S.counts.locked : 0;
   $("progress").textContent = (steps.length ? "고를 단계 " + steps.length + "개 중 " + done + "개 고름"
-    : lastSaved ? "모든 단계를 정했고 저장했습니다 (정상을 정한 단계 " + lastSaved + "개)" : "화면에서 고를 단계가 없습니다") +
+    : lastSaved ? "저장 완료: 정상을 정한 단계 " + lastSaved + "개" : "화면에서 고를 단계가 없습니다") +
     (locked ? ". 파일에서 정해야 하는 단계 " + locked + "개" : "");
   clearTimeout(timer); timer = setTimeout(doPreview, 150);
 }
@@ -231,13 +229,13 @@ function doPreview() {
       var n = $("note-" + sid(x[0], x[1])); if (!n) return;
       var k = P.rows[x[0].id + "/" + x[1].n];
       n.className = "note" + (k === "diff" ? " warn" : "");
-      n.textContent = k === "diff" ? "참고: 지금 결과와 다릅니다. 정책이 틀렸거나 고른 정상이 틀렸을 수 있습니다."
-        : k === "same" ? "참고: 지금 결과와 같습니다. 같아도 정답이라는 뜻은 아닙니다."
-        : k === "record" ? "검사하지 않고 결과만 기록합니다."
-        : k === "unknown" ? "지금 결과와 비교할 수 없습니다." : "";
+      n.textContent = k === "diff" ? "observe 결과와 다름. 정책이나 고른 정상 중 하나가 틀렸을 수 있습니다"
+        : k === "same" ? "observe 결과와 같음"
+        : k === "record" ? "기록만. 검사하지 않음"
+        : k === "unknown" ? "비교 불가" : "";
     });
-    $("cmp").textContent = "참고 (한 번 보내 본 결과 기준): 지금 결과와 다른 단계 " + P.diff + "개" +
-      (P.unknown ? ", 비교 못 한 단계 " + P.unknown + "개" : "") + (P.record ? ", 기록만 " + P.record + "개" : "");
+    $("cmp").textContent = "observe 결과와 다른 단계 " + P.diff + "개" +
+      (P.unknown ? ", 비교 불가 " + P.unknown + "개" : "") + (P.record ? ", 기록만 " + P.record + "개" : "");
   }).catch(function () {});
 }
 function focusStep(id, n) {
@@ -251,12 +249,12 @@ function cmdBlock(text, label) {
 function showGit(g, r) {
   var box = $("git"); box.textContent = "";
   if (!g) return;
-  box.append(el("h2", null, "GitHub에 올리기 (선택)"));
+  box.append(el("h2", null, "GitHub에 올리기"));
   if (!g.ok) { box.append(el("p", null, g.reason)); return; }
   var blocked = r && (r.errors.length || r.locked);
-  var what = "새 브랜치(" + g.branch + ")를 만들고 이 컴퓨터를 그 브랜치로 옮깁니다. 그 브랜치에 " + g.file +
-    " 하나만 커밋해 GitHub에 올립니다. " + g.base + " 브랜치는 바뀌지 않습니다.";
-  box.append(el("p", null, "누르면 " + what + " PR은 열리는 페이지에서 직접 만드세요. GitHub를 쓰지 않으면 건너뛰세요."));
+  var what = "새 브랜치(" + g.branch + ")를 만들어 " + g.file + " 하나만 커밋하고 올립니다. 이 컴퓨터는 새 브랜치로 옮겨집니다. " +
+    g.base + "은 바뀌지 않고, PR은 열리는 페이지에서 만듭니다.";
+  box.append(el("p", null, what + " GitHub를 쓰지 않으면 생략할 수 있습니다."));
   if (g.warnings.length) {
     var wb = el("div", "check"); wb.append(el("p", "warn", "올리기 전에 확인하세요"));
     var ul = el("ul"); g.warnings.forEach(function (w) { ul.append(el("li", null, w)); }); wb.append(ul); box.append(wb);
@@ -266,7 +264,7 @@ function showGit(g, r) {
   if (blocked) { up.disabled = true; box.append(el("p", "warn", "위 문제를 먼저 고쳐야 올릴 수 있습니다. CI가 이 파일을 거부합니다.")); }
   var det = el("details");
   up.addEventListener("click", function () {
-    var ask = what + " PR은 열리는 페이지에서 직접 만들어야 합니다." +
+    var ask = what +
       (g.warnings.length ? "\n\n확인할 점:\n- " + g.warnings.join("\n- ") : "") + "\n\n진행할까요?";
     if (!confirm(ask)) return;
     up.disabled = true; res.className = ""; res.setAttribute("role", "status");
@@ -290,15 +288,15 @@ function showGit(g, r) {
         res.append(el("p", null, "그 페이지에서 'Create pull request'를 눌러야 PR이 생기고, CI가 새로 정한 정상으로 지금 정책을 점검합니다."));
       } else res.append(el("p", null, "origin이 GitHub가 아니라 PR 주소를 만들지 못했습니다. 그 서비스에서 PR을 만드세요."));
       res.append(el("p", "warn", "이 컴퓨터는 지금 새 브랜치(" + p.branch + ")에 있습니다. 다른 작업이나 다음 정상 확인 전에 " +
-        "터미널에서 아래 명령으로 원래 브랜치에 돌아가세요. PR이 합쳐진 뒤에는 git pull로 원래 브랜치(" + p.base + ")를 최신으로 받으세요."));
+        "아래 명령으로 원래 브랜치로 돌아가야 합니다. PR을 병합한 뒤에는 git pull로 원래 브랜치(" + p.base + ")를 갱신합니다."));
       res.append(cmdBlock(p.back, "돌아가는 명령"));
     }).catch(function (e) {
       res.className = "bad"; res.setAttribute("role", "alert"); res.textContent = "올리지 못했습니다: " + e.message; up.disabled = !!blocked;
     });
   });
   box.append(up, res);
-  var sm = el("summary", null, "직접 하려면 (터미널 명령 네 줄)");
-  det.append(sm, el("p", "s", "버튼 대신 터미널에서 차례로 실행해도 결과는 같습니다."));
+  var sm = el("summary", null, "터미널 명령 4줄");
+  det.append(sm, el("p", "s", "버튼과 같은 명령입니다."));
   var text = g.commands.join("\n"), pre = cmdBlock(text, "실행할 명령");
   var b = el("button", null, "명령 복사"), msg = el("span", "s");
   b.type = "button"; msg.setAttribute("role", "status");
@@ -317,7 +315,7 @@ function showGit(g, r) {
     var aa = el("a", null, "PR 만들기 페이지 열기"); aa.href = g.pr_url; aa.target = "_blank"; aa.rel = "noopener noreferrer";
     pp.append(aa); det.append(pp);
   }
-  det.append(el("p", "s", "다 하고 원래 브랜치로 돌아가려면: " + g.back));
+  det.append(el("p", "s", "원래 브랜치로 돌아가는 명령: " + g.back));
   box.append(det);
 }
 function save() {

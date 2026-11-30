@@ -54,11 +54,11 @@ def markdown(record, labels=None, scenarios=None, tool_labels=None, groups=None)
     multi = len(v["configs"]) > 1
     # 첫 줄에 결론. HTML 보고서의 종합 판정 줄과 같은 낱말 (검토 11-23)
     lines = [f"### 종합 판정: {v['head']}", "", f"{v['line']}  ",
-             f"{v['spec']} · {', '.join(v['configs'])} · 호출 {v['calls']}번 · gateprobe {v['version']}", ""]
+             f"점검 대상: {v['spec']}, {', '.join(v['configs'])}, 호출 {v['calls']}건, gateprobe {v['version']}", ""]
     if v["issues"]:
-        lines += ["**불일치·확인 필요 호출**", ""]
-        lines += [f"- {i['title']}" + (f" ({i['config']})" if multi else "") + f" · {i['step']}단계 {i['tool']}: "
-                  f"정상 {i['expected']}, 결과 {i['got']} → {i.get('impact', '')}" for i in v["issues"]]
+        lines += ["**불일치, 확인 필요 호출**", ""]
+        lines += [f"- {i['title']}" + (f" ({i['config']})" if multi else "") + f"의 {i['step']}단계 {i['tool']}: "
+                  f"정상 {i['expected']}, 결과 {i['got']}. 영향: {i.get('impact', '')}" for i in v["issues"]]
         lines.append("")
     head = "| 분류 (일치/판정 대상) | 점검 항목 | " + (" | ".join(v["configs"]) if multi else "결과") + " |"
     lines += [head, "| --- | --- |" + " --- |" * (len(v["configs"]) if multi else 1)]
@@ -72,6 +72,6 @@ def markdown(record, labels=None, scenarios=None, tool_labels=None, groups=None)
                 note = "; ".join(x for x in (r.get("note"), r.get("impact")) if x)
                 cells.append(w + (f" ({note})" if note else ""))
             lines.append(f"| {cat} | {title.replace('|', '/')} | " + " | ".join(cells) + " |")
-    lines += ["", "<sub>정상: 시나리오를 쓴 사람이 미리 정한 올바른 동작(차단 또는 허용). 일치/불일치: 결과가 정상과 같은지. "
-                  "확인 필요: 응답으로 허용·차단을 가릴 수 없음. 자세한 보고서(HTML)는 실행 산출물에 있다.</sub>"]
+    lines += ["", "<sub>정상: 시나리오 작성자가 미리 정한 올바른 동작(차단 또는 허용). 일치와 불일치: 결과가 정상과 같은지. "
+                  "확인 필요: 응답으로 허용과 차단을 가릴 수 없음. 자세한 보고서(HTML)는 실행 산출물에 있다.</sub>"]
     return "\n".join(lines) + "\n"

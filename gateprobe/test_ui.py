@@ -64,7 +64,7 @@ def run_tests():
     assert st["issues"] == [] and st["counts"] == {"pick": 2, "locked": 2, "decided": 2}, st["counts"]
     assert st["hidden"] == 1 and [s["id"] for s in st["scenarios"]] == ["front", "argtodo", "gwdict"]
     front = st["scenarios"][0]["steps"]
-    assert [x["kind"] for x in front] == ["decided", "pick", "pick"] and front[1]["now"] == "차단 (정책)"
+    assert [x["kind"] for x in front] == ["decided", "pick", "pick"] and front[1]["now"] == "정책 차단"
     assert "인자" in st["scenarios"][1]["steps"][0]["why"] and "Gateway별" in st["scenarios"][2]["steps"][0]["why"]
     # 기록만(null)으로 이미 정한 단계는 observe가 다시 TODO로 적어도 정해 둠으로 본다
     sp = json.loads(json.dumps(SPEC)); sp["scenarios"][1]["steps"][2]["expect"] = None

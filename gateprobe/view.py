@@ -60,7 +60,7 @@ def impact(r):
     if obs in ("IAM_DENY", "POLICY_DENY") and "ALLOW" in exp:
         return "허용돼야 할 호출이 차단됨"
     if obs in ("IAM_DENY", "POLICY_DENY") and exp & {"IAM_DENY", "POLICY_DENY"}:
-        return "차단 계층 변경"
+        return "차단 위치 변경"
     if obs == "TOOL_ERROR" and "ALLOW" in exp:
         return "허용돼야 할 호출이 도구 오류로 끝남"
     return "정상과 다른 결과"
@@ -92,11 +92,13 @@ def flow(rows, tool_labels):
         key = (r.get("session"), r["tool"], r["observed"], r["match"])
         if out and out[-1]["key"] == key:
             out[-1]["n"] += 1
+            out[-1]["last"] = r["step"]
             continue
         m, obs = r["match"], r["observed"]
         kind = "bad" if m is False else ("blocked" if obs in ("IAM_DENY", "POLICY_DENY") or (obs == "UNKNOWN" and m) else
                                          ("record" if m is None else "allowed"))
-        out.append({"key": key, "n": 1, "kind": kind, "session": r.get("session") if multi else None,
+        out.append({"key": key, "n": 1, "first": r["step"], "last": r["step"], "kind": kind,
+                    "session": r.get("session") if multi else None,
                     "tool": tool_labels.get(r["tool"], r["tool"]),
                     "result": "요청 오류" if obs == "UNKNOWN" and m else LABEL.get(obs, obs)})
     return out
@@ -186,7 +188,7 @@ def build(record, labels=None, scenarios=None, tool_labels=None, groups=None):
         verdict, head = "fail", f"부적합 (불일치 {n_bad}건)"
     elif n_unk or s.get("fixture_errors") or not s.get("checked"):
         verdict = "incomplete"
-        head = "점검 미완료" + (f" (확인 필요 {n_unk}건)" if n_unk else " (정상을 정해 둔 호출 없음)")
+        head = "점검 미완료" + (f" (확인 필요 {n_unk}건)" if n_unk else " (정상이 정해진 호출 없음)")
     else:
         verdict, head = "pass", "적합"
     from gateprobe import __version__

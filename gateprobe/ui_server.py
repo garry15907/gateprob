@@ -1,7 +1,7 @@
 """정상 확인 화면 (gateprobe ui).
 
-observe 초안의 '지금 결과'를 보면서 사람이 단계마다 정상을 고르고, 원본 시나리오에서 그 단계의 expect만 바꿔 저장한다.
-화면은 정상을 대신 정하지 않는다. 정상 칸은 비워 두고 지금 결과는 참고로만 보여 준다 (계획 2판, 독립 검토 11-24).
+observe 초안의 'observe 결과'를 보면서 사람이 단계마다 정상을 고르고, 원본 시나리오에서 그 단계의 expect만 바꿔 저장한다.
+화면은 정상을 대신 정하지 않는다. 정상 칸은 비워 두고 observe 결과는 참고로만 보여 준다 (계획 2판, 독립 검토 11-24).
 
 서버는 127.0.0.1에만 열고, 실행마다 만든 토큰이 있어야 데이터를 주고받는다. AWS에는 접속하지 않는다.
 저장한 뒤 사람이 'GitHub에 올리기'를 누르면 새 브랜치에 그 파일 하나만 커밋해 push하고 PR 만들기 페이지를 연다 (0.6.0, 사용자 요청 11-25).
@@ -29,7 +29,7 @@ from gateprobe.spec import Target, expectation, matches, validate
 
 MAX_BODY = 1_000_000
 WHERE = {"POLICY_DENY": "POLICY_DENY", "IAM_DENY": "IAM_DENY", "ANY": ["IAM_DENY", "POLICY_DENY"]}
-NOW_KO = {"ALLOW": "허용", "POLICY_DENY": "차단 (정책)", "IAM_DENY": "차단 (권한)", "TOOL_ERROR": "도구 오류",
+NOW_KO = {"ALLOW": "허용", "POLICY_DENY": "정책 차단", "IAM_DENY": "권한 차단", "TOOL_ERROR": "도구 오류",
           "UNKNOWN": "판정 불가"}
 
 
@@ -50,18 +50,18 @@ def now_outcome(text):
 def expect_words(expect):
     """정해 둔 정상을 화면 말로."""
     if expect is None:
-        return "기록만 (검사 안 함)"
+        return "기록만 (검사하지 않음)"
     if expect == "ALLOW":
         return "허용"
     if expect == "POLICY_DENY":
-        return "차단 (정책)"
+        return "정책 차단"
     if expect == "IAM_DENY":
-        return "차단 (권한)"
+        return "권한 차단"
     if isinstance(expect, list) and all(isinstance(x, str) for x in expect) and sorted(expect) == ["IAM_DENY", "POLICY_DENY"]:
-        return "차단 (어디서든)"
+        return "정책 또는 권한 차단"
     if isinstance(expect, dict) and "outcome" not in expect:
-        return "Gateway마다 다름 (파일에서 편집)"
-    return "고급 정상 (파일에서 편집): " + json.dumps(expect, ensure_ascii=False)[:80]
+        return "Gateway별 정상. 파일에서 수정"
+    return "세부 조건이 있는 정상. 파일에서 수정: " + json.dumps(expect, ensure_ascii=False)[:80]
 
 
 def to_expect(pick, where=None):
@@ -84,17 +84,17 @@ def step_state(orig, dstep):
     if orig.get("expect") not in (None, "TODO"):
         return "locked", "원본의 정상이 목록이나 Gateway별 형식 안에 TODO가 있다. 파일에서 직접 정한다"
     if dstep.get("expect") != "TODO":
-        return "locked", "초안에 이 단계의 지금 결과가 없다. observe를 다시 돌린다"
+        return "locked", "초안에 이 단계의 observe 결과가 없다. observe를 다시 돌린다"
     now = dstep.get("지금결과")
     if now_outcome(now) in ("TOOL_ERROR", "UNKNOWN"):
-        return "locked", ("지금 결과가 도구 오류나 판정 불가다. 원인을 확인하고 파일에서 정한다 "
+        return "locked", ("observe 결과가 도구 오류나 판정 불가다. 원인을 확인하고 파일에서 정한다 "
                           "(업무 오류가 정상이면 TOOL_ERROR)")
     if now_outcome(now):
         return "pick", ""
     if isinstance(now, str) and now.startswith("호출 안 함"):
         why = now[len("호출 안 함"):].strip(" ()") or "이유 모름"
         return "locked", f"observe가 이 단계를 호출하지 못했다 ({why}). 원인을 고친 뒤 observe를 다시 돌린다"
-    return "locked", "지금 결과가 없다. observe를 다시 돌린다"
+    return "locked", "observe 결과가 없다. observe를 다시 돌린다"
 
 
 def _strip(step, ignore_expect):
@@ -365,13 +365,13 @@ def git_plan(spec_path, scenario_ids, now=None, dirty_before=False):
     elif ahead.isdigit() and int(ahead):
         warnings.append(f"원래 브랜치({branch})에 아직 GitHub에 올리지 않은 커밋 {ahead}개가 있습니다. 이 커밋들도 PR에 같이 들어갑니다")
     if branch.startswith(("gateprobe/expect-", "gateprobe-expect-")):
-        warnings.append(f"지금 브랜치({branch})는 앞서 올린 정상 확인 브랜치입니다. 이대로 올리면 PR이 main이 아니라 이 브랜치를 "
-                        "향합니다. 보통은 원래 브랜치로 돌아간 뒤 화면을 다시 엽니다")
+        warnings.append(f"지금 브랜치({branch})는 앞서 올린 정상 확인 브랜치입니다. 이대로 올리면 PR 대상이 이 브랜치({branch})가 됩니다. "
+                        "원래 브랜치로 돌아간 뒤 화면을 다시 여세요")
     else:
         rc, default, _ = _git(top, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
         if rc == 0 and default and default != f"origin/{branch}":
-            warnings.append(f"PR은 지금 브랜치({branch})에 합치는 요청으로 열립니다. GitHub 기본 브랜치"
-                            f"({default.split('/', 1)[-1]})가 아니어서, CI가 기본 브랜치 PR에서만 돈다면 점검하지 않을 수 있습니다")
+            warnings.append(f"PR 대상이 GitHub 기본 브랜치({default.split('/', 1)[-1]})가 아니어서, "
+                            "CI가 기본 브랜치 PR에서만 돈다면 점검되지 않을 수 있습니다")
     if _git(top, "var", "GIT_COMMITTER_IDENT")[0]:
         warnings.append(IDENT_HINT)
     prefix = "gateprobe/expect"
@@ -388,8 +388,8 @@ def git_plan(spec_path, scenario_ids, now=None, dirty_before=False):
     g = f'git -C "{top}"'   # cd 대신: cmd에서 드라이브가 달라도 된다 (검토 B6)
     commands = [f'{g} switch -c "{new_branch}"', f'{g} add "{rel}"', f'{g} commit -m "{msg}" "{rel}"',
                 f'{g} push -u origin "{new_branch}"']
-    body = (f"gateprobe 정상 확인 화면에서 사람이 정한 정상을 저장했습니다.\n\n바뀐 파일: {rel}\n시나리오: {', '.join(ids) or '-'}\n\n"
-            "PR을 만들면 CI가 새로 정한 정상으로 지금 정책을 점검합니다. 정상이 바뀐 줄은 Files changed에서 확인하세요.")
+    body = (f"정상 확인 화면에서 저장한 정상 변경.\n\n바뀐 파일: {rel}\n시나리오: {', '.join(ids) or '-'}\n\n"
+            "CI가 이 정상으로 정책을 점검합니다. 바뀐 줄은 Files changed에서 봅니다.")
     pr_url = (f"https://github.com/{repo}/compare/{quote(branch, safe='')}...{quote(new_branch, safe='')}?expand=1"
               f"&title={quote(msg, safe='')}&body={quote(body, safe='')}" if repo else None)
     return {"ok": True, "commands": commands, "pr_url": pr_url, "branch": new_branch, "base": branch, "file": rel,
@@ -594,13 +594,13 @@ class App:
             if missing:
                 return {"saved": False, "missing": missing}
             if not changed:
-                return {"saved": False, "missing": [], "reason": "화면에서 정할 단계가 없다"}
+                return {"saved": False, "missing": [], "reason": "화면에서 정할 단계가 없습니다"}
             target, note = None, None
             if self.target_path:
                 try:
                     target = Target.load(self.target_path)
                 except (OSError, ValueError) as exc:
-                    note = f"대상 파일을 읽지 못해 Gateway 관련 검사는 하지 않았다 ({exc.__class__.__name__})"
+                    note = f"대상 파일을 읽지 못해 Gateway 관련 검사는 하지 않았습니다 ({exc.__class__.__name__})"
             res = save_spec(self.spec_path, new, target, expected=spec)
             self.plan = None   # 앞 저장의 계획은 버린다. 이번 저장에 문제가 없을 때만 새로 만든다
             locked = sum(1 for _, _, st, dst in _pairs(new, draft) if step_state(st, dst)[0] == "locked")
@@ -613,7 +613,7 @@ class App:
                     git = git_plan(self.spec_path, ids, dirty_before=res["dirty_before"])
                     self.plan = {**git, "sha": res["sha"]} if git.get("ok") and not locked else None
                 except Exception:   # 저장은 끝났다. 올리기 안내만 못 만든 것 (검토 B1)
-                    git = {"ok": False, "reason": "저장은 끝났습니다. GitHub에 올릴 명령은 만들지 못했으니 직접 올리세요"}
+                    git = {"ok": False, "reason": "저장은 끝났습니다. GitHub에 올릴 명령은 만들지 못했으니 터미널에서 올리세요"}
             return {"saved": True, "path": self.spec_path, "changed": len(changed), "locked": locked, "records": records,
                     "note": note, "git": git, **res}
 
@@ -722,11 +722,11 @@ def serve(spec_path, draft_path, target_path=None, port=0, open_browser=True, lo
     app.open_browser = open_browser   # --no-browser면 올린 뒤 PR 페이지도 열지 않는다 (화면에 주소가 나옴)
     srv = make_server(app, port)
     url = f"http://127.0.0.1:{srv.server_address[1]}/#t={app.token}"
-    log("정상 확인 화면을 열었다. 이 컴퓨터(127.0.0.1)에서만 열린다")
+    log("정상 확인 화면: 이 컴퓨터(127.0.0.1)에서만 접속 가능")
     log(f"  원본: {spec_path}")
     log(f"  초안: {draft_path}")
-    log(f"브라우저가 열리지 않으면 이 주소를 붙여 넣는다: {url}")
-    log("다 쓰면 이 창에서 Ctrl+C로 끝낸다")
+    log(f"브라우저가 열리지 않으면 이 주소로 접속: {url}")
+    log("종료: Ctrl+C")
     if open_browser:
         try:
             webbrowser.open(url)

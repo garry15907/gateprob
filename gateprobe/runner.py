@@ -107,7 +107,7 @@ def step_session(value, sessions):
     return raw, f"(raw {len(raw)}자)"
 
 
-MEANING_KO = {"ALLOW": "허용", "IAM_DENY": "IAM 차단", "POLICY_DENY": "정책 차단", "TOOL_ERROR": "도구 오류", "UNKNOWN": "판정 불가"}
+MEANING_KO = {"ALLOW": "허용", "IAM_DENY": "권한 차단", "POLICY_DENY": "정책 차단", "TOOL_ERROR": "도구 오류", "UNKNOWN": "판정 불가"}
 
 
 def _has_todo(x):
@@ -142,7 +142,7 @@ def observe(spec, target, gateway, client, log=print, put_fixture=None, spec_pat
     """기대값이 TODO인 단계를 실제로 한 번 호출해, 그 단계에 "지금결과"를 적은 새 시나리오를 돌려준다.
     기대값은 "TODO" 그대로 둔다(정답으로 굳히지 않으려고). 사람이 지금결과를 보고 맞으면 그 값을, 아니면 정상값을 적어야
     validate와 run이 통과한다. 한 시나리오는 run과 같이 한 정책 세션으로 보낸다.
-    사전 객체(fixtures)도 run과 같이 시나리오마다 먼저 올린다. 안 올리면 읽기가 실패한 상태의 결과가 '지금 결과'로 적힌다 (11-25 발견)."""
+    사전 객체(fixtures)도 run과 같이 시나리오마다 먼저 올린다. 안 올리면 읽기가 실패한 상태의 결과가 'observe 결과'로 적힌다 (11-25 발견)."""
     out = json.loads(json.dumps(spec))
     counts = {"observed": 0, "skipped": 0, "calls": 0}
     plan = {p["id"]: p for p in observe_plan(spec)}
@@ -187,7 +187,7 @@ def observe(spec, target, gateway, client, log=print, put_fixture=None, spec_pat
             if todo_exp:
                 st["expect"], st["지금결과"] = "TODO", f"{seen} ({MEANING_KO[seen]})"
                 counts["observed"] += 1
-            log(f"[{'관찰' if todo_exp else '앞 단계'}] {sc['id']} {i}단계 {st['tool']}: 지금 결과 {MEANING_KO[seen]} ({seen})")
+            log(f"{sc['id']} {i}단계 {st['tool']}: {MEANING_KO[seen]} ({seen})" + ("" if todo_exp else " (앞 단계)"))
     return out, counts
 
 

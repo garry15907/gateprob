@@ -51,10 +51,11 @@ def flow_html(steps):
     parts = []
     for st in steps:
         ses = f"<span class='ses'>{e(str(st['session']))}</span>" if st["session"] is not None else ""
-        n = f" ×{st['n']}" if st["n"] > 1 else ""
+        a, b = st.get("first"), st.get("last")
+        num = "사전 준비" if a == 0 else (f"{a}~{b}" if a is not None and b != a else (f"{a}" if a is not None else ""))
         mark = {"bad": " (불일치)", "unknown": " (확인 필요)"}.get(st["kind"], "")   # 색만으로 알리지 않는다
-        parts.append(f"<span class='{st['kind']}'>{ses}{e(st['tool'])} {e(st['result'])}{n}{mark}</span>")
-    return " → ".join(parts)
+        parts.append(f"<span class='{st['kind']}'>{(e(num) + '. ') if num else ''}{ses}{e(st['tool'])} {e(st['result'])}{mark}</span>")
+    return ", ".join(parts)   # 화살표 대신 단계 번호 (AI 티 점검 11-30)
 
 
 
@@ -98,11 +99,11 @@ def render(record, labels=None, scenarios=None, tool_labels=None, groups=None, s
     # 3. 불일치·확인 필요 호출의 상세
     issues = ""
     if v["issues"]:
-        trs = "".join(f"<tr><td>{e(i['title'])}{(' · ' + e(i['config'])) if multi else ''}</td><td class='c'>{i['step']}</td>"
+        trs = "".join(f"<tr><td>{e(i['title'])}{(' (' + e(i['config']) + ')') if multi else ''}</td><td class='c'>{i['step']}</td>"
                       f"<td class='c'>{e(i['tool'])}</td><td class='c'>{e(i['expected'])}</td><td class='c bad'>{e(i['got'])}</td>"
                       f"<td>{e(i.get('impact', ''))}</td>"
                       f"<td class='resp'>{e(i['response'] or '(응답 내용 없음)')}</td></tr>" for i in v["issues"])
-        issues = (f"<h2>3. 불일치 호출 상세</h2><div class='tw'><table class='issue'><caption class='sr'>불일치·확인 필요 호출 상세</caption>"
+        issues = (f"<h2>3. 불일치, 확인 필요 호출 상세</h2><div class='tw'><table class='issue'><caption class='sr'>불일치·확인 필요 호출 상세</caption>"
                   f"<tr><th scope='col'>점검 항목</th><th scope='col'>단계</th><th scope='col'>도구</th><th scope='col'>정상</th>"
                   f"<th scope='col'>결과</th><th scope='col'>영향</th><th scope='col'>Gateway 응답</th></tr>{trs}</table></div>")
 
@@ -112,26 +113,28 @@ def render(record, labels=None, scenarios=None, tool_labels=None, groups=None, s
         verdict, vcls = "부적합", " bad"
     else:   # 판정 불가, 사전 준비 실패, 기대값을 확인한 호출 0개: 통과로 보이면 안 된다
         verdict, vcls = "점검 미완료", " warn"
-    title = "정책 점검 보고서" + (f" · {source}" if source else "")
+    title = "정책 점검 보고서" + (f" ({source})" if source else "")
     src_row = f"<tr><th scope='row'>점검 기록</th><td colspan='3'>{e(source)}</td></tr>" if source else ""
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><style>{CSS}</style></head><body><div class="paper">
 <h1>정책 점검 보고서</h1>
 <div class="tw"><table class="info"><caption class="sr">점검 정보</caption><tr><th scope="row">점검 대상</th><td>{e(', '.join(v['configs']))}</td><th scope="row">점검 일시</th><td>{e(v['when'])} UTC</td></tr>
 <tr><th scope="row">점검 도구</th><td>gateprobe (고정 호출 {v['calls']}건)</td><th scope="row">시나리오</th><td>{v['n_scenarios']}개</td></tr>{src_row}</table></div>
-<div class="verdict{vcls}">종합 판정: <b>{verdict}</b> &nbsp;—&nbsp; {e(v['line'])}</div>
+<div class="verdict{vcls}">종합 판정: <b>{verdict}</b>. {e(v['line'])}</div>
 <h2>1. 분류별 결과</h2>
 <div class="tw"><table><caption class="sr">분류별 결과</caption><tr><th scope="col">분류</th><th scope="col">점검 내용</th><th scope="col">항목</th><th scope="col">일치</th><th scope="col">불일치</th><th scope="col">확인 필요</th></tr>{''.join(summ)}</table></div>
 <h2>2. 항목별 결과</h2>
 <div class="tw"><table><caption class="sr">항목별 결과: 정상(미리 정한 올바른 동작), 결과, 판정</caption><tr><th scope="col">번호</th><th scope="col">분류</th><th scope="col">점검 항목</th><th scope="col">정상</th><th scope="col">결과</th><th scope="col">판정</th></tr>{''.join(rows)}</table></div>
 {issues}
-<div class="foot">정상: 시나리오를 쓴 사람이 미리 정해 둔 올바른 동작(차단 또는 허용). 판정: 결과가 정상과 같은지.
-일치: 정상대로 차단되거나 허용됨(정상이 'IAM 또는 정책 차단'이면 어느 쪽에서 차단돼도 일치)
-· 불일치: 정상과 다름, 아래 작은 글씨가 업무 영향 · 확인 필요: 응답으로 허용·거부를 가릴 수 없거나 사전 준비 실패 · 기록만: 정상을 정해 두지 않고 결과만 남김<br>
-분류는 시나리오를 쓴 사람이 정한 묶음이다(예: "설계상 허용"은 정상이 허용인 항목). 판정은 결과가 정상과 같은지를 따로 본다.<br>
-gateprobe {e(v.get('version', ''))} · 
-시나리오 묶음: {e(v['spec'])}<br>
-모델 없이 정해진 도구 호출을 Gateway에 보내 확인한 결과이며, 모델이 실제로 이런 호출을 할지는 다루지 않는다.</div>
+<div class="foot">정상: 시나리오 작성자가 미리 정한 올바른 동작(차단 또는 허용)<br>
+판정: 결과가 정상과 같은지<br>
+일치: 정상대로 차단되거나 허용됨. 정상이 'IAM 또는 정책 차단'이면 어느 쪽에서 차단돼도 일치<br>
+불일치: 정상과 다름. 판정 칸 아래 작은 글씨는 업무 영향<br>
+확인 필요: 응답으로 허용과 차단을 가릴 수 없거나 사전 준비 실패<br>
+기록만: 정상을 정하지 않고 결과만 남김<br>
+분류: 시나리오 작성자가 정한 묶음. 예: 설계상 허용은 정상이 허용인 항목<br>
+점검 범위: 모델 없이 정해진 도구 호출을 Gateway에 보낸 결과. 모델이 이 호출을 하는지는 포함하지 않음<br>
+gateprobe {e(v.get('version', ''))}, 시나리오 묶음: {e(v['spec'])}</div>
 </div></body></html>
 """
 

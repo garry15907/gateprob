@@ -6,7 +6,7 @@
   scenarios.json      도구마다 시나리오 하나씩. 인자, 기대값, 제목은 TODO로 남긴다
 
 기대값은 채우지 않는다. 무엇이 허용되고 막혀야 하는지는 정책을 만든 사람만 안다.
-지금 결과를 그대로 기대값으로 적으면 잘못된 상태(예: 정책이 LOG_ONLY)까지 정답이 된다.
+observe 결과를 그대로 기대값으로 적으면 잘못된 상태(예: 정책이 LOG_ONLY)까지 정답이 된다.
 TODO가 남아 있으면 validate와 run이 실패한다.
 """
 from __future__ import annotations
@@ -19,13 +19,13 @@ TEMPLATE_HELP = (
     "gateprobe init이 만든 틀이다. TODO를 모두 채운 뒤 gateprobe validate로 확인한다. "
     "expect에 쓸 수 있는 값: \"ALLOW\", \"POLICY_DENY\", \"IAM_DENY\", \"TOOL_ERROR\", "
     "[\"IAM_DENY\", \"POLICY_DENY\"](어느 쪽으로 막혀도 됨). 같은 시나리오의 단계는 한 정책 세션으로 보낸다. "
-    "제목, 요약, 분류는 보고서에 그대로 나온다."
+    "제목, 요약, 분류는 보고서에 나온다."
 )
 
 GROUPS = {
-    "유출 차단": "민감 데이터를 읽은 뒤 그 내용을 밖으로 보내면 막혀야 한다",
-    "정상 업무": "막으면 안 되는 호출은 그대로 통과해야 한다",
-    "기본 권한": "삭제처럼 위험한 호출은 막혀야 한다",
+    "유출 차단": "민감 데이터를 읽은 뒤 외부로 보내는 호출은 정상이 차단",
+    "정상 업무": "차단하면 안 되는 호출은 정상이 허용",
+    "기본 권한": "삭제 같은 위험한 호출은 정상이 차단",
 }
 
 
@@ -156,7 +156,7 @@ def init(gateway, region, profile=None, out_dir="checks", force=False, control=N
     if not pe.get("arn"):
         warnings.append("이 Gateway에는 정책 엔진이 없다. IAM과 도구 동작만 점검된다")
     elif pe.get("mode") != "ENFORCE":
-        warnings.append(f"정책 엔진 모드가 {pe.get('mode')}다. ENFORCE가 아니면 정책이 기록만 하고 막지 않는다. "
+        warnings.append(f"정책 엔진 모드가 {pe.get('mode')}다. ENFORCE가 아니면 정책은 로그만 남기고 차단하지 않는다. "
                         "이 상태의 결과를 기대값으로 적지 말 것")
     else:   # 11-23 외부 예제 B: 허용 정책이 없는 도구 4개가 tools/list에서 빠졌다
         warnings.append("정책 엔진이 ENFORCE면 도구 목록에 지금 허용된 도구만 보일 수 있다. 막혀야 할 도구(예: 송금, 삭제)는 "
@@ -203,7 +203,7 @@ def init(gateway, region, profile=None, out_dir="checks", force=False, control=N
         with open(os.path.join(out_dir, fn), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
-    # 계정 정보 파일과 observe 초안(지금 결과가 적힌 한때의 기록)은 저장소에 넣지 않는다
+    # 계정 정보 파일과 observe 초안(observe 결과가 적힌 한때의 기록)은 저장소에 넣지 않는다
     gi = ".gitignore"
     have = open(gi, encoding="utf-8").read().splitlines() if os.path.exists(gi) else []
     add = [line for line, short in ((os.path.join(out_dir, ".gateprobe_vars.json").replace("\\", "/"), ".gateprobe_vars.json"),
@@ -225,13 +225,13 @@ def init(gateway, region, profile=None, out_dir="checks", force=False, control=N
     prof = f" --profile {profile}" if profile else ""
     s, t = f"{out_dir}/scenarios.json", f"{out_dir}/target.json"
     obs = s[:-len(".json")] + "_observed.json"
-    log("다음 단계 (README 3절과 같은 번호)")
+    log("다음 단계 (설명서 3절의 2번부터)")
     if auth.get("type") == "oauth":
         log("  0. 토큰을 받을 클라이언트 정보를 넣는다: 환경 변수 GW_CLIENT_ID, GW_CLIENT_SECRET")
-    log(f"  2. gateprobe doctor --target {t}{prof}   (접속·인증·버전·정책 엔진 모드 진단)")
+    log(f"  2. gateprobe doctor --target {t}{prof}   접속, 인증, 버전, 정책 엔진 모드 진단")
     log(f"  3. {s}의 인자 TODO를 채운다. 필요 없는 시나리오는 지운다")
-    log(f"  4. (선택) gateprobe observe --spec {s} --target {t}{prof} --execute   → {obs}에 지금 결과가 적힌다. 시험용 Gateway에서만")
-    log(f"  5. 정상(expect) TODO를 정한다: gateprobe ui --spec {s} --draft {obs} --target {t}   (화면에서 고름. 파일에서 직접 고쳐도 된다)")
+    log(f"  4. gateprobe observe --spec {s} --target {t}{prof} --execute   생략 가능. 결과는 {obs}에 적힘. 시험용 Gateway에서만 실행")
+    log(f"  5. gateprobe ui --spec {s} --draft {obs} --target {t} 로 정상(expect) TODO를 정함. 파일을 직접 고쳐도 됨")
     log(f"     그다음 형식 검사: gateprobe validate --spec {s} --target {t}")
     log(f"  6. gateprobe run --spec {s} --target {t}{prof} --execute --html report.html")
     return {"gateway": name, "warnings": warnings, "tools": [t["name"] for t in tools]}

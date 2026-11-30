@@ -6,11 +6,11 @@
       [--gateways a,b] [--out rec.json] [--junit rep.xml] [--summary sum.md]
   python -m gateprobe tools --target T.json --gateway NAME             Gateway의 도구 목록 (시나리오 작성용)
 
-  python -m gateprobe init --gateway ID --region R                     대상 파일, 변수 파일, 시나리오 틀 만들기
+  python -m gateprobe init --gateway ID --region R                     대상 파일, 변수 파일, 시나리오 템플릿 생성
   python -m gateprobe doctor --target T.json                           실행 전 진단 (자격 증명, 접속, 버전, 정책 엔진)
-  python -m gateprobe observe --spec S.json --target T.json --execute  TODO 기대값 옆에 '지금 결과'를 적은 초안 만들기
-  python -m gateprobe ui --spec S.json [--draft S_observed.json]       정상 확인 화면 (초안을 보며 정상을 골라 원본에 저장)
-  python -m gateprobe render --record rec.json --html out.html         기록으로 보고서 다시 만들기
+  python -m gateprobe observe --spec S.json --target T.json --execute  정상이 TODO인 단계의 결과를 적은 초안 생성
+  python -m gateprobe ui --spec S.json [--draft S_observed.json]       정상 확인 화면. 초안을 보고 정상을 골라 원본에 저장
+  python -m gateprobe render --record rec.json --html out.html         기록에서 보고서 재생성
 
 종료 코드: 0 적합, 1 부적합(정상과 다른 허용/차단), 2 점검 미완료(판정 불가, 사전 준비 실패, 정상을 정한 호출 0개),
 3 설정 오류(형식, TODO, 파일 없음)
@@ -71,7 +71,7 @@ def cmd_run(a):
         for e in errors:
             print("오류:", e)
         return 3
-    print("모드:", "실행" if a.execute else "계획만", "|", spec.get("name"), "| 대상", target.name, "| Gateway", ",".join(gateways))
+    print(f"모드: {'실행' if a.execute else '계획만'}, 시나리오 {spec.get('name')}, 대상 {target.name}, Gateway {', '.join(gateways)}")
     if not a.execute:   # 실행할 때는 호출마다 결과 줄이 나오므로 계획을 따로 찍지 않는다 (검토 11-23: 같은 내용이 두 번)
         for sc in spec["scenarios"]:
             print(f"  {sc['id']}")
@@ -107,11 +107,11 @@ def cmd_run(a):
 
     v = view.build(record, *look)   # 보고서 첫 줄과 같은 문장 (검토 11-23)
     code = runner.exit_code(s)
-    print(f"결론: {v['head']} — {v['line']}")
-    print(f"호출 {s['calls']}번 중 정상을 정해 둔 호출 {s['checked']}번: 일치 {s['passed']}, 불일치 {s['regressions']}, "
+    print(f"결론: {v['head']}. {v['line']}")
+    print(f"호출 {s['calls']}번 중 정상이 정해진 호출 {s['checked']}번: 일치 {s['passed']}, 불일치 {s['regressions']}, "
           f"확인 필요 {s['unknown'] + s['fixture_errors']}")
-    print(f"저장: {out}" + (f", 보고서 {a.html}" if a.html else "") + f" | 종료 코드 {code} "
-          f"({ {0: '적합', 1: '불일치 있음', 2: '점검 미완료'}.get(code, '') })")
+    word = {0: "적합", 1: "부적합", 2: "점검 미완료"}.get(code, "")
+    print(f"저장: {out}" + (f", 보고서 {a.html}" if a.html else "") + f" (종료 코드 {code}" + (f", {word})" if word else ")"))
     for hint in dict.fromkeys(r["hint"] for rows in record["configs"].values() for r in rows if r.get("hint")):
         print("안내:", hint)
     return code
@@ -193,16 +193,16 @@ def cmd_observe(a):
     todo = sum(p["todo"] for p in plan)
     n_calls = sum(len(p["calls"]) for p in plan)
     if not todo:
-        print("기대값이 TODO인 단계가 없다. 관찰할 것이 없어 호출하지 않았다")
+        print("정상이 TODO인 단계가 없다. 호출하지 않았다")
         return 0
-    print(f"Gateway {gateways[0]}에 호출 {n_calls}번을 보내 TODO 기대값 {todo}개의 지금 결과를 적는다 "
-          f"(인자가 TODO라 못 보는 것 {sum(p['skipped'] for p in plan)}개):")
+    print(f"Gateway {gateways[0]}에 호출 {n_calls}번을 보내 정상이 TODO인 단계 {todo}개의 결과를 적는다. "
+          f"인자가 TODO라 호출하지 못하는 단계 {sum(p['skipped'] for p in plan)}개:")
     for p in plan:
         if p["calls"]:
-            print(f"  {p['id']}: " + " → ".join(t for _, t in p["calls"]))
+            print(f"  {p['id']}: " + ", ".join(t for _, t in p["calls"]))
     if spec.get("fixtures"):
-        print(f"호출 전에 시나리오마다 사전 객체 {len(spec['fixtures'])}개를 S3에 올린다 (run과 같음)")
-    print("주의: 삭제·송금처럼 되돌릴 수 없는 도구도 그대로 실행된다. 시험용 데이터와 시험용 Gateway에서만 쓴다.")
+        print(f"호출 전에 시나리오마다 사전 객체 {len(spec['fixtures'])}개를 S3에 올린다. run과 같다")
+    print("주의: 삭제, 송금처럼 되돌릴 수 없는 도구도 실행된다. 시험용 데이터와 시험용 Gateway에서만 쓴다.")
     if not a.execute:
         print("실제로 보내려면 --execute를 붙인다")
         return 0
@@ -211,10 +211,9 @@ def cmd_observe(a):
                                       log=lambda m: print(m, flush=True), put_fixture=put, spec_path=a.spec)
     with open(out, "x", encoding="utf-8") as f:
         json.dump(observed, f, ensure_ascii=False, indent=2)
-    print(f"저장: {out} | 호출 {counts['calls']}번, 지금 결과를 적은 단계 {counts['observed']}개, 못 본 단계 {counts['skipped']}개")
-    print(f"다음: 화면에서 정상을 고른다 (원본 {a.spec}의 정상 칸만 바뀐다):")
-    print(f"  gateprobe ui --spec \"{a.spec}\" --draft \"{out}\" --target \"{a.target}\"")
-    print(f"  화면 없이 하려면 원본에서 \"expect\": \"TODO\"인 단계마다 {out}의 \"지금결과\"를 참고해 정상값(예: \"ALLOW\")을 적는다")
+    print(f"저장: {out}. 호출 {counts['calls']}번, 결과를 적은 단계 {counts['observed']}개, 호출하지 못한 단계 {counts['skipped']}개")
+    print(f"다음 단계: gateprobe ui --spec \"{a.spec}\" --draft \"{out}\" --target \"{a.target}\" 원본의 정상 칸만 바뀐다.")
+    print(f"화면 없이 하려면 원본에서 \"expect\": \"TODO\"를 정상값(예: \"ALLOW\")으로 직접 적는다. {out}의 \"지금결과\"가 참고값이다")
     return 0
 
 
@@ -270,11 +269,11 @@ HELP = {
     "validate": "시나리오 파일과 대상 파일의 형식 검사 (AWS 접속 없음)",
     "run": "점검 실행. --execute가 없으면 보낼 호출 계획만 출력",
     "render": "저장된 점검 기록(JSON)으로 HTML 보고서를 만든다 (AWS 접속 없음)",
-    "init": "Gateway 정보를 읽어 대상 파일, 변수 파일(git 제외), 시나리오 틀을 만든다",
+    "init": "Gateway 정보를 읽어 대상 파일, 변수 파일(git 제외), 시나리오 템플릿 생성",
     "tools": "Gateway의 도구 이름과 인자 목록 (시나리오 작성용)",
     "doctor": "실행 전 진단: 대상 파일, 자격 증명·토큰, Gateway 접속, MCP 버전, 정책 엔진 모드. 문제마다 고치는 법",
-    "observe": "기대값이 TODO인 단계를 한 번 호출해 '지금 결과'를 적은 초안 시나리오를 새 파일로 만든다 (--execute 필요)",
-    "ui": "정상 확인 화면: observe 초안의 지금 결과를 보며 단계마다 정상을 고르고 원본에 저장한다 (이 컴퓨터에서만 열림, AWS 접속 없음)",
+    "observe": "정상이 TODO인 단계를 한 번 호출해 결과를 적은 초안 시나리오 생성 (--execute 필요)",
+    "ui": "정상 확인 화면. observe 초안을 보고 단계마다 정상을 골라 원본에 저장 (로컬 전용, AWS 접속 없음)",
 }
 
 

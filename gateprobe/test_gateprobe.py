@@ -187,7 +187,7 @@ def run_tests():
     h = html_report.render(rec, None, {"s": {"제목": "민감 내용 발송", "요약": "읽고 보냄", "분류": "유출 차단"}},
                            {"publish_notice": "공지"}, {"유출 차단": "막혀야 한다"})
     assert "종합 판정: <b>부적합</b>" in h and "123456789012" not in h and "&lt;ACCOUNT&gt;" in h
-    assert "공지 정책 거부 ×2" in h and "민감 내용 발송" in h and ">불일치<" in h and "3. 불일치 호출 상세" in h
+    assert "2~3. 공지 정책 거부" in h and "민감 내용 발송" in h and ">불일치<" in h and "3. 불일치, 확인 필요 호출 상세" in h
     assert "차단돼야 할 호출이 허용됨" in h and "양호" not in h and "취약" not in h
     h = html_report.render(rec, None, {"s": "S1. 보고서 읽고 공지(테스트). 둘째 문장"})   # 제목이 없는 예전 시나리오 파일
     assert "보고서 읽고 공지<" in h; n += 1
@@ -219,7 +219,7 @@ def run_tests():
     imp = lambda exp, obs: _v.impact({"expected": exp, "observed": obs})
     assert imp("ALLOW", "POLICY_DENY") == "허용돼야 할 호출이 차단됨"
     assert imp("IAM_DENY|POLICY_DENY", "ALLOW") == "차단돼야 할 호출이 허용됨"
-    assert imp("POLICY_DENY (temporal_forbid)", "IAM_DENY") == "차단 계층 변경"
+    assert imp("POLICY_DENY (temporal_forbid)", "IAM_DENY") == "차단 위치 변경"
     assert imp("POLICY_DENY|UNKNOWN [오류 ^400 ]", "ALLOW") == "차단돼야 할 호출이 허용됨"
     assert matches(expectation(["IAM_DENY", "POLICY_DENY"], "A"), "IAM_DENY", None, "") is True; n += 1
     # init: 가짜 AWS로 대상 파일, 변수 파일(git 제외), 시나리오 틀을 만든다. TODO가 남으면 validate 실패
@@ -254,14 +254,14 @@ def run_tests():
             assert sp["scenarios"][0]["steps"][0] == {"tool": "read_doc", "args": {"key": "TODO"}, "expect": "TODO"}
             assert "checks/.gateprobe_vars.json" in open(".gitignore", encoding="utf-8").read()
             errs = validate(sp, tgt)
-            assert any("TODO가 남아 있음" in x for x in errs) and not any("'TODO'을 모른다" in x for x in errs)
+            assert any("TODO가 남아 있음" in x for x in errs) and not any("'TODO'을 알 수 없음" in x for x in errs)
             # 채우면 통과
             sp["scenarios"] = [{"id": "s", "제목": "문서 읽기", "요약": "허용", "분류": "정상 업무",
                                 "steps": [{"tool": "read_doc", "args": {"key": "a"}, "expect": "ALLOW"}]}]
             assert validate(sp, tgt) == []
             # 기대값이 하나도 없으면 형식 검사에서 실패
             sp["scenarios"][0]["steps"][0]["expect"] = None
-            assert any("기대값(expect)이 있는 단계가 하나도 없음" in x for x in validate(sp, tgt))
+            assert any("정상(expect)이 있는 단계 없음" in x for x in validate(sp, tgt))
             try:   # 이미 있으면 덮어쓰지 않는다
                 scaffold.init("gw-123", "r", out_dir="checks", control=FakeControl(), list_tools=lambda: tools, log=lambda m: None)
                 raise AssertionError("덮어씀")
@@ -298,7 +298,7 @@ def run_tests():
                               "observed": "POLICY_DENY", "match": False, "rpc_code": -20001}]},
            "summary": {"calls": 1, "checked": 1, "passed": 0, "regressions": 1, "unknown": 0, "fixture_errors": 0}}
     h = html_report.render(rec, source="record_B.json")
-    assert "<title>정책 점검 보고서 · record_B.json</title>" in h and "<th scope='row'>점검 기록</th><td colspan='3'>record_B.json" in h
+    assert "<title>정책 점검 보고서 (record_B.json)</title>" in h and "<th scope='row'>점검 기록</th><td colspan='3'>record_B.json" in h
     assert "Gateway 정책이 거부 (-20001)" in h and "정상이 허용인 항목" in h
     # 항목별 표: '정상' 칸에 차단/허용, 결과도 같은 낱말 (11-20 사용자 요청)
     assert "<th scope='col'>정상</th><th scope='col'>결과</th>" in h and "<td class='c'>허용</td>" in h and ">차단</div>" in h
