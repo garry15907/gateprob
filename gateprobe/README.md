@@ -2,11 +2,11 @@
 
 AI 에이전트의 도구 호출을 막는 문지기(Gateway 정책)가 제대로 일하는지 점검하는 도구. 0.4.0까지의 이름은 gwcheck였고, 옛 명령 `gwcheck`도 그대로 동작한다.
 
-Amazon Bedrock AgentCore Gateway에 정해 둔 도구 호출을 모델 없이 보낸다. 각 호출이 허용됐는지, 막혔는지(AWS 권한 또는 Gateway 정책)를 미리 정해 둔 정상 동작과 비교한다. 정책을 바꾼 뒤 막아야 할 호출이 열리거나 정상 호출이 막히지 않았는지 확인하는 용도다. 결과는 HTML 점검 결과서로 나온다.
+Amazon Bedrock AgentCore Gateway에 정해 둔 도구 호출을 모델 없이 보낸다. 각 호출이 허용됐는지, 막혔는지(AWS 권한 또는 Gateway 정책)를 미리 정해 둔 정상 동작과 비교한다. 정책을 바꾼 뒤 막아야 할 호출이 열리거나 정상 호출이 막히지 않았는지 확인하는 용도다. 결과는 HTML 점검 보고서로 나온다.
 
 처음이면 맨 아래 "용어"를 먼저 본다.
 
-- **오프라인 키트**: 저장된 점검 기록으로 결과서를 만들어 보는 연습용 묶음이고, `example/` 폴더가 들어 있다
+- **오프라인 키트**: 저장된 점검 기록으로 보고서를 만들어 보는 연습용 묶음이고, `example/` 폴더가 들어 있다
 - **도구**: `gateprobe-<버전>-py3-none-any.whl`. 내 Gateway를 점검하는 설치 파일이다. 설치 파일만 받았으면 2절의 `example/` 폴더는 없다
 
 ## 빠른 시작
@@ -21,7 +21,7 @@ pip install --no-deps gateprobe-0.4.0-py3-none-any.whl
 gateprobe --help
 ```
 
-- 위 명령은 AWS 없이 쓰는 기능(형식 검사, 결과서 만들기)만 설치한다. 인터넷이 필요 없다. AWS에 점검을 보내려면(3절) `--no-deps` 없이 설치한다(boto3를 함께 받는다)
+- 위 명령은 AWS 없이 쓰는 기능(형식 검사, 보고서 만들기)만 설치한다. 인터넷이 필요 없다. AWS에 점검을 보내려면(3절) `--no-deps` 없이 설치한다(boto3를 함께 받는다)
 - Windows에서 한글이 깨지면 실행 전에 PowerShell에서 `$env:PYTHONUTF8 = "1"`(cmd는 `set PYTHONUTF8=1`)을 한 번 입력한다
 - Windows에서 `pip`나 `gateprobe`를 찾지 못한다고 나오면 `python -m pip install --no-deps ...`처럼 앞에 `python -m`을 붙인다. `python`도 없다고 나오면 `py -m`으로 해 본다. 이렇게 설치했으면 이후에도 `gateprobe` 대신 같은 방식으로 `python -m gateprobe`(또는 `py -m gateprobe`)를 쓴다
 - macOS, Linux에서는 가상환경을 먼저 만든다. `python3 --version`이 3.9 이하면 3.10 이상을 새로 설치하고, 아래 `python3` 자리에 `python3.12`처럼 그 버전을 적는다
@@ -44,8 +44,8 @@ gateprobe render --record record_B.json --spec scenarios.json --target target.js
 ```
 
 - `validate`는 형식 검사다. 마지막 줄이 "오류 0개"면 통과
-- `render`는 점검 기록으로 결과서(HTML)를 만든다. "저장: report_A.html"은 결과서를 만들었다는 뜻이고, 정책이 통과했다는 뜻이 아니다. 판정은 결과서 안에 있다
-- `example` 폴더에 새로 생긴 `report_A.html`과 `report_B.html`을 각각 브라우저로 연다. 파일을 더블클릭하거나, Windows는 `start report_A.html`, macOS는 `open report_A.html`. 읽는 법은 아래 "결과서 읽는 법"
+- `render`는 점검 기록으로 보고서(HTML)를 만든다. "저장: report_A.html"은 보고서를 만들었다는 뜻이고, 정책이 통과했다는 뜻이 아니다. 판정은 보고서 안에 있다
+- `example` 폴더에 새로 생긴 `report_A.html`과 `report_B.html`을 각각 브라우저로 연다. 파일을 더블클릭하거나, Windows는 `start report_A.html`, macOS는 `open report_A.html`. 읽는 법은 아래 "보고서 읽는 법"
 
 내 파일로 할 때는 파일 이름만 바꾼다. 점검 기록은 `gateprobe run --execute`가 만든다(3절).
 
@@ -88,7 +88,7 @@ gateprobe render --record record_B.json --spec scenarios.json --target target.js
    화면 없이 하려면 원본에서 `"expect": "TODO"`를 `"ALLOW"`, `"POLICY_DENY"` 같은 값으로 직접 바꾸고 `gateprobe validate --spec checks/scenarios.json --target checks/target.json`으로 검사한다
 6. 점검: `gateprobe run --spec checks/scenarios.json --target checks/target.json [--profile 프로필] --execute --html report.html`
 
-- 실행 화면은 호출마다 `[일치]`, `[불일치]`, `[확인 필요]`, `[기록만]`과 "정상 …, 결과 …"를 보여 주고, 마지막에 결과서 첫 줄과 같은 결론을 보여 준다
+- 실행 화면은 호출마다 `[일치]`, `[불일치]`, `[확인 필요]`, `[기록만]`과 "정상 …, 결과 …"를 보여 주고, 마지막에 보고서 첫 줄과 같은 결론을 보여 준다
 - `--profile`은 대상 파일에 저장하지 않는다. `checks/`를 저장소에 올려 CI에서 쓸 때 내 PC의 프로필 이름이 끼지 않게 하려는 것이다
 - JWT Gateway에서 토큰 주소를 찾지 못하면 `init`이 알려 준다. 그때는 토큰을 직접 받아 `GW_TOKEN`에 넣는다
 - `observe`는 실제로 호출한다. 삭제·송금 같은 도구도 그대로 실행된다. 보내기 전에 호출할 도구와 횟수를 보여 주고, 정상이 TODO인 단계가 없거나 저장할 파일이 이미 있으면 호출하지 않고 멈춘다
@@ -123,7 +123,7 @@ gateprobe render --record record_B.json --spec scenarios.json --target target.js
 - git이 관리하는 저장소 안의 파일이면 저장 전 사본(`.bak`)은 `.git/gateprobe-backup/` 아래에 남긴다. 저장소에 딸려 올라가지 않게 하려는 것이다
 - 화면은 이 컴퓨터(127.0.0.1)에서만 열리고 AWS에 접속하지 않는다. 주소에 붙은 토큰은 실행할 때마다 새로 만들고, 화면을 열면 주소창에서 지운다. 다 쓰면 터미널에서 Ctrl+C로 끝낸다
 
-## 결과서 읽는 법
+## 보고서 읽는 법
 
 맨 위 **종합 판정**
 - **적합**: 정상을 정해 둔 호출이 모두 정상대로 나왔다
@@ -173,7 +173,7 @@ gateprobe render --record record_B.json --spec scenarios.json --target target.js
 - `auth`: `{"type": "sigv4"}`(IAM 인증), `{"type": "oauth", "token_url": "...", "client_id_env": "GW_CLIENT_ID", "client_secret_env": "GW_CLIENT_SECRET", "scope": "선택"}`(gateprobe가 토큰을 받음), `{"type": "bearer", "token_env": "GW_TOKEN"}`(토큰을 직접 넣음)
 - `mcp_version`: `"2026-07-28"`(기본) 또는 `"2025-11-25"`. Gateway가 받는 버전이어야 한다. 아니면 HTTP 400 "Unsupported protocol version"이 나고 gateprobe가 고칠 값을 알려 준다. `2025-11-25`만 받으면서 세션(initialize)까지 요구하는 Gateway는 아직 지원하지 않는다
 - `gateways` 값에는 주소, `{변수}`, `env:환경변수`를 쓸 수 있다. 계정 정보는 `vars_file`(git에 넣지 않음)에 둔다
-- `labels`, `tool_labels`: 결과서에 보일 이름
+- `labels`, `tool_labels`: 보고서에 보일 이름
 - `classify`: 도구 결과를 나누는 규칙. 위에서부터 처음 맞는 규칙을 쓴다. 조건: `is_error`, `path` + `equals` / `in` / `matches` / `exists`, `text_matches`
 - `inject_args`: 모든 호출 인자에 붙일 값
 
@@ -193,7 +193,7 @@ gateprobe render --record record_B.json --spec scenarios.json --target target.js
 
 - `target`은 Gateway target 이름이다. 도구 `export_tickets`는 `ticket-tools___export_tickets`로 호출된다
 - 기대값: `"ALLOW"`, `["IAM_DENY", "POLICY_DENY"]`(어느 쪽으로 막혀도 됨), `{"outcome": "POLICY_DENY", "policy": "정규식"}`(거부한 정책 ID까지), Gateway별 `{"이름": ..., "*": 나머지}`. 응답 자체가 거부되는 경우(예: 세션 헤더 누락)는 `{"outcome": "UNKNOWN", "error": "정규식"}`
-- `제목`, `요약`, `분류`: 결과서에 그대로 나온다. 파일 맨 위 `분류`에 묶음 설명을 적는다
+- `제목`, `요약`, `분류`: 보고서에 그대로 나온다. 파일 맨 위 `분류`에 묶음 설명을 적는다
 - 단계별 `session`: 이름(같은 이름은 같은 세션), `{"omit": true}`(헤더 없이), `{"raw": 값}`
 - 자동 변수: `{run}` 시나리오마다 새 ID, `{ns}`, `{call}` 호출마다 새 ID, `{gateway}`
 - `fixtures`: 시나리오마다 S3에 새로 올리는 객체
@@ -220,7 +220,7 @@ gateprobe tools --target T.json --gateway <이름>         # 도구 이름과 �
 gateprobe validate --spec S.json --target T.json         # 형식 검사, AWS 접속 없음
 gateprobe run --spec S.json --target T.json              # 계획만 출력
 gateprobe run --spec S.json --target T.json --execute --html report.html --junit out.xml --summary out.md
-gateprobe render --record record.json --spec S.json --target T.json --html report.html   # 기록으로 결과서 다시 만들기
+gateprobe render --record record.json --spec S.json --target T.json --html report.html   # 기록으로 보고서 다시 만들기
 ```
 
 종료 코드: 0 적합, 1 부적합(정상과 다른 허용/차단), 2 점검 미완료(판정 불가, 사전 준비 실패, 정상을 정한 호출 0개), 3 설정 오류(형식, TODO, 파일 없음, 자격 증명·토큰 없음).

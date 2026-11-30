@@ -1,4 +1,4 @@
-"""정적 HTML 보고서 한 장 (점검 결과서 형식). 서버 없이 브라우저로 연다. 인쇄하면 접힌 호출 흐름도 펼쳐서 찍힌다.
+"""정적 HTML 보고서 한 장 (정책 점검 보고서 형식). 서버 없이 브라우저로 연다. 인쇄하면 접힌 호출 흐름도 펼쳐서 찍힌다.
 
 접근성(검토 11-23): 표 머리글 scope, 표 제목(caption), 판정은 색과 함께 글자로, 회색 대비 7:1 이상, 최소 12px,
 좁은 화면에서는 표만 가로로 스크롤.
@@ -59,7 +59,7 @@ def flow_html(steps):
 
 
 def render(record, labels=None, scenarios=None, tool_labels=None, groups=None, source=None):
-    """source: 점검 기록 파일 이름. 결과서 두 개를 나란히 볼 때 어느 기록인지 구분하려고 제목과 머리에 넣는다."""
+    """source: 점검 기록 파일 이름. 보고서 두 개를 나란히 볼 때 어느 기록인지 구분하려고 제목과 머리에 넣는다."""
     v = view.build(record, labels, scenarios, tool_labels, groups)
     multi = len(v["configs"]) > 1
 
@@ -112,11 +112,11 @@ def render(record, labels=None, scenarios=None, tool_labels=None, groups=None, s
         verdict, vcls = "부적합", " bad"
     else:   # 판정 불가, 사전 준비 실패, 기대값을 확인한 호출 0개: 통과로 보이면 안 된다
         verdict, vcls = "점검 미완료", " warn"
-    title = "정책 점검 결과서" + (f" · {source}" if source else "")
+    title = "정책 점검 보고서" + (f" · {source}" if source else "")
     src_row = f"<tr><th scope='row'>점검 기록</th><td colspan='3'>{e(source)}</td></tr>" if source else ""
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><style>{CSS}</style></head><body><div class="paper">
-<h1>정책 점검 결과서</h1>
+<h1>정책 점검 보고서</h1>
 <div class="tw"><table class="info"><caption class="sr">점검 정보</caption><tr><th scope="row">점검 대상</th><td>{e(', '.join(v['configs']))}</td><th scope="row">점검 일시</th><td>{e(v['when'])} UTC</td></tr>
 <tr><th scope="row">점검 도구</th><td>gateprobe (고정 호출 {v['calls']}건)</td><th scope="row">시나리오</th><td>{v['n_scenarios']}개</td></tr>{src_row}</table></div>
 <div class="verdict{vcls}">종합 판정: <b>{verdict}</b> &nbsp;—&nbsp; {e(v['line'])}</div>

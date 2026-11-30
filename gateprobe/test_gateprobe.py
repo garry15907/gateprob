@@ -289,7 +289,7 @@ def run_tests():
                 else:
                     sys.modules[k] = m
     n += 1
-    # 결과서: 기록 파일 이름이 제목과 머리에, 응답 칸에는 뜻을 먼저
+    # 보고서: 기록 파일 이름이 제목과 머리에, 응답 칸에는 뜻을 먼저
     from gateprobe import view as _v
     assert _v.response_text({"observed": "POLICY_DENY", "rpc_code": -20001}) == "Gateway 정책이 거부 (-20001)"
     assert _v.response_text({"observed": "ALLOW"}) == "도구가 실행되어 성공"
@@ -298,7 +298,7 @@ def run_tests():
                               "observed": "POLICY_DENY", "match": False, "rpc_code": -20001}]},
            "summary": {"calls": 1, "checked": 1, "passed": 0, "regressions": 1, "unknown": 0, "fixture_errors": 0}}
     h = html_report.render(rec, source="record_B.json")
-    assert "<title>정책 점검 결과서 · record_B.json</title>" in h and "<th scope='row'>점검 기록</th><td colspan='3'>record_B.json" in h
+    assert "<title>정책 점검 보고서 · record_B.json</title>" in h and "<th scope='row'>점검 기록</th><td colspan='3'>record_B.json" in h
     assert "Gateway 정책이 거부 (-20001)" in h and "정상이 허용인 항목" in h
     # 항목별 표: '정상' 칸에 차단/허용, 결과도 같은 낱말 (11-20 사용자 요청)
     assert "<th scope='col'>정상</th><th scope='col'>결과</th>" in h and "<td class='c'>허용</td>" in h and ">차단</div>" in h
@@ -533,7 +533,7 @@ def run_tests():
     assert "\"mcp_version\": \"2025-11-25\"" in text   # 대상 파일 기본 2026-07-28을 Gateway가 받지 않음
     # 마지막 줄에 실패·주의 개수와 집행 모드 (외부 검토 11-23: LOG_ONLY가 '문제 없음'에 묻히지 않게)
     assert lines[-1].startswith("진단 끝: 실패 1개, 주의 1개") and "LOG_ONLY(막지 않음)" in lines[-1]
-    # 사전 준비 실패 예외의 계정 ID는 결과서에서 가린다
+    # 사전 준비 실패 예외의 계정 ID는 보고서에서 가린다
     from gateprobe import view as _v3
     vv = _v3.build({"configs": {"A": [{"scenario": "s", "step": 0, "tool": "(fixtures)", "expected": None, "observed": "UNKNOWN",
                                        "match": None, "error": "AccessDenied arn:aws:s3:::b-123456789012/x"}]},

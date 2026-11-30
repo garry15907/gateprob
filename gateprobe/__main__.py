@@ -10,7 +10,7 @@
   python -m gateprobe doctor --target T.json                           실행 전 진단 (자격 증명, 접속, 버전, 정책 엔진)
   python -m gateprobe observe --spec S.json --target T.json --execute  TODO 기대값 옆에 '지금 결과'를 적은 초안 만들기
   python -m gateprobe ui --spec S.json [--draft S_observed.json]       정상 확인 화면 (초안을 보며 정상을 골라 원본에 저장)
-  python -m gateprobe render --record rec.json --html out.html         기록으로 결과서 다시 만들기
+  python -m gateprobe render --record rec.json --html out.html         기록으로 보고서 다시 만들기
 
 종료 코드: 0 적합, 1 부적합(정상과 다른 허용/차단), 2 점검 미완료(판정 불가, 사전 준비 실패, 정상을 정한 호출 0개),
 3 설정 오류(형식, TODO, 파일 없음)
@@ -105,12 +105,12 @@ def cmd_run(a):
     s = record["summary"]
     from gateprobe import view
 
-    v = view.build(record, *look)   # 결과서 첫 줄과 같은 문장 (검토 11-23)
+    v = view.build(record, *look)   # 보고서 첫 줄과 같은 문장 (검토 11-23)
     code = runner.exit_code(s)
     print(f"결론: {v['head']} — {v['line']}")
     print(f"호출 {s['calls']}번 중 정상을 정해 둔 호출 {s['checked']}번: 일치 {s['passed']}, 불일치 {s['regressions']}, "
           f"확인 필요 {s['unknown'] + s['fixture_errors']}")
-    print(f"저장: {out}" + (f", 결과서 {a.html}" if a.html else "") + f" | 종료 코드 {code} "
+    print(f"저장: {out}" + (f", 보고서 {a.html}" if a.html else "") + f" | 종료 코드 {code} "
           f"({ {0: '적합', 1: '불일치 있음', 2: '점검 미완료'}.get(code, '') })")
     for hint in dict.fromkeys(r["hint"] for rows in record["configs"].values() for r in rows if r.get("hint")):
         print("안내:", hint)
@@ -269,7 +269,7 @@ def _fix_console():
 HELP = {
     "validate": "시나리오 파일과 대상 파일의 형식 검사 (AWS 접속 없음)",
     "run": "점검 실행. --execute가 없으면 보낼 호출 계획만 출력",
-    "render": "저장된 점검 기록(JSON)으로 HTML 결과서를 만든다 (AWS 접속 없음)",
+    "render": "저장된 점검 기록(JSON)으로 HTML 보고서를 만든다 (AWS 접속 없음)",
     "init": "Gateway 정보를 읽어 대상 파일, 변수 파일(git 제외), 시나리오 틀을 만든다",
     "tools": "Gateway의 도구 이름과 인자 목록 (시나리오 작성용)",
     "doctor": "실행 전 진단: 대상 파일, 자격 증명·토큰, Gateway 접속, MCP 버전, 정책 엔진 모드. 문제마다 고치는 법",
@@ -328,13 +328,13 @@ def main(argv=None):
         q.add_argument("--profile", help=PROFILE)
         if name == "run":
             q.add_argument("--execute", action="store_true", help="실제로 호출한다 (없으면 보낼 호출만 보여 준다)")
-            q.add_argument("--html", help="HTML 결과서를 쓸 경로 (예: report.html)")
+            q.add_argument("--html", help="HTML 보고서를 쓸 경로 (예: report.html)")
             q.add_argument("--out", help="점검 기록(JSON)을 쓸 경로 (기본: gateprobe_out/ 아래 날짜 이름)")
             q.add_argument("--junit", help="CI 화면용 JUnit XML 경로")
             q.add_argument("--summary", help="마크다운 요약 경로")
     q = sub.add_parser("render", help=HELP["render"], description=HELP["render"])
     q.add_argument("--record", required=True, help="점검 기록(JSON)")
-    q.add_argument("--html", required=True, help="HTML 결과서를 쓸 경로")
+    q.add_argument("--html", required=True, help="HTML 보고서를 쓸 경로")
     q.add_argument("--target", help="Gateway 표시 이름(labels)을 읽을 대상 파일")
     q.add_argument("--spec", help="시나리오 제목·분류를 읽을 시나리오 파일")
     q = sub.add_parser("tools", help=HELP["tools"], description=HELP["tools"])

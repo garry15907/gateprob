@@ -82,7 +82,7 @@ def run(spec, target, gateways, make_client, put_fixture=None, spec_path=None, l
                              # 도구 오류로 분류된 호출의 문구(isError든, {"error": ...} 같은 자기 형식이든). 업무 오류인지 인프라 오류인지
                              # 사람이 가릴 수 있게 남긴다. 성공 결과 본문은 남기지 않는다
                              "tool_text": (obs.get("text") or "")[:300] or None if (obs.get("is_error") or seen == "TOOL_ERROR") else None})
-                from gateprobe.view import SHORT, expected_text   # 결과서와 같은 낱말 (검토 11-23)
+                from gateprobe.view import SHORT, expected_text   # 보고서와 같은 낱말 (검토 11-23)
                 mark = "기록만" if ok is None else ("일치" if ok else ("확인 필요" if seen == "UNKNOWN" else "불일치"))
                 want = expected_text(describe(exp)) if exp else "-"
                 log(f"[{mark}] {gw} {sc['id']} {i}단계 {st['tool']}: 정상 {want}, 결과 {SHORT.get(seen, seen)}")
